@@ -1475,3 +1475,57 @@ UiPage({
   <div id="root"></div>
 </body>
 </html>
+
+
+## Property API (`sys_properties`)
+
+defines system properties that control instance behavior.
+
+### properties
+| name | type | description |
+|------|------|-------------|
+| `$id` | string or number | **required.** unique id for the metadata object. hashed into `sys_id`. format: `Now.ID['string' or number]`. |
+| `name` | string | **required.** property name, must begin with application scope: `<scope>.<name>`. |
+| `value` | any | property value. all stored as strings. when using `gs.getProperty()`, treat results as strings (e.g. `'true'` not boolean). |
+| `type` | string | data type of the property. values: `string`, `integer`, `boolean`, `choicelist`, `color`, `date_format`, `image`, `password`, `password2`, `short_string`, `time_format`, `timezone`, `uploaded_image`. |
+| `description` | string | description of what the property does. |
+| `choices` | array | applies only if `type = choicelist`. can be a list of values or `label=value` pairs (e.g. `['Blue=0000FF', 'Red=FF0000']`). |
+| `roles` | object | role-based read/write access. format: `{ read: [roles], write: [roles] }`. roles can be objects or names. |
+| `ignoreCache` | boolean | control cache flush when property changes. <br>**true:** only flushes `sys_properties` cache. <br>**false:** flush all caches. **default:** `false`. |
+| `isPrivate` | boolean | exclude from update sets. <br>**true:** not included in update sets. <br>**false:** included. **default:** `false`. |
+| `$meta` | object | metadata; `installMethod`: `demo` \| `first install`. |
+
+### `$meta.installMethod` values
+- `demo`: outputs metadata to `metadata/unload.demo`, installed when **Load demo data** is selected.  
+- `first install`: outputs metadata to `metadata/unload`, installed only on first install.
+
+---
+
+### example
+```ts
+import { Property, Role } from '@servicenow/sdk/core'
+
+const managerRole = Role({ 
+  $id: Now.ID['manager_role'], 
+  name: 'x_snc_example.manager' 
+})
+
+const adminRole = Role({ 
+  $id: Now.ID['admin_role'], 
+  name: 'x_snc_example.admin', 
+  containsRoles: [managerRole] 
+})
+
+Property({
+  $id: Now.ID['1234'],
+  name: 'x_snc_app.some.new.prop',
+  type: 'string',
+  value: 'hello',
+  description: 'A new property',
+  roles: {
+    read: ['admin'],
+    write: [adminRole, managerRole],
+  },
+  ignoreCache: false,
+  isPrivate: false,
+})
